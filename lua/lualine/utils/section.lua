@@ -31,7 +31,7 @@ function M.draw_section(section, section_name, is_focused)
 
   -- Flags required for knowing when to remove component separator
   local strip_next_component = false
-  local last_component_found = false
+  local last_component_no
   local first_component_no = #section
 
   -- Check through components to see when component separator need to be removed
@@ -40,18 +40,9 @@ function M.draw_section(section, section_name, is_focused)
       first_component_no = component_no
     end
     -- Remove component separator with highlight for last component
-    if not last_component_found and #status[component_no] > 0 then
-      last_component_found = true
+    if not last_component_no and #status[component_no] > 0 then
+      last_component_no = component_no
       status[component_no] = section[component_no]:strip_separator()
-      if section_name < 'c' then
-        if
-          type(section[first_component_no].options.separator) ~= 'table'
-          and (section[1].options.section_separators.left ~= nil and section[1].options.section_separators.left ~= '')
-        then
-          status[component_no] =
-            string.format('%s%%Z{%s}', status[component_no], section[1].options.section_separators.left)
-        end
-      end
     end
     -- Remove component separator when color option is used in next component
     if strip_next_component then
@@ -81,6 +72,14 @@ function M.draw_section(section, section_name, is_focused)
 
     if section[component_no].strip_previous_separator == true then
       strip_next_component = true
+    end
+  end
+
+  -- Add the default section separator after stripping component separators.
+  if last_component_no and section_name < 'c' then
+    local separator = section[1].options.section_separators.left
+    if type(section[last_component_no].options.separator) ~= 'table' and separator and separator ~= '' then
+      status[last_component_no] = string.format('%s%%Z{%s}', status[last_component_no], separator)
     end
   end
 
