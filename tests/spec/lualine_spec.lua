@@ -144,6 +144,24 @@ describe('Lualine', function()
     ]===])
   end)
 
+  local custom_colors = {
+    highlight = 'lualine_a_normal',
+    table = { bg = '#ffcc00', fg = '#282828' },
+    ['function'] = function()
+      return { bg = '#ffcc00', fg = '#282828' }
+    end,
+  }
+
+  for kind, color in pairs(custom_colors) do
+    it('keeps the left section separator with a custom ' .. kind .. ' color', function()
+      config.sections.lualine_a = { { 'mode', color = color } }
+      require('lualine').setup(config)
+
+      local rendered = vim.api.nvim_eval_statusline(require('lualine').statusline(true), { maxwidth = 120 }).str
+      eq('NORMAL   master', rendered:match('NORMAL%s*[^%w%s]*%s* master'))
+    end)
+  end
+
   it('Can work without section separators', function()
     config.options.section_separators = ''
     require('lualine').setup(config)
