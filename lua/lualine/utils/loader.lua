@@ -202,7 +202,7 @@ end
 local function load_all(config)
   require('lualine.component')._reset_components()
   modules.fn_store.clear_fns()
-  require('lualine.utils.nvim_opts').reset_cache()
+  require('lualine.utils.nvim_opts').prune_cache()
   load_components(config)
   load_extensions(config)
 end
