@@ -1100,4 +1100,37 @@ describe('Lualine', function()
       vim.bo.ft = old_ft
     end)
   end)
+
+  describe('hide', function()
+    it('restores statusline after changing colorscheme', function()
+      local lualine = require('lualine')
+      lualine.refresh { force = true }
+      assert.is_truthy(vim.wo.statusline:find('lualine'))
+
+      vim.cmd('colorscheme blue')
+      lualine.refresh { force = true }
+      assert.is_truthy(vim.wo.statusline:find('lualine'))
+
+      lualine.hide()
+      assert.is_nil(vim.o.statusline:find('lualine'))
+      assert.is_nil(vim.wo.statusline:find('lualine'))
+
+      lualine.hide { unhide = true }
+      lualine.refresh { force = true }
+      assert.is_truthy(vim.wo.statusline:find('lualine'))
+    end)
+
+    it('restores statusline across split windows', function()
+      local lualine = require('lualine')
+      lualine.refresh { force = true }
+      vim.cmd('vsplit')
+      lualine.refresh { force = true }
+
+      lualine.hide()
+      for _, win in ipairs(vim.api.nvim_list_wins()) do
+        assert.is_nil(vim.api.nvim_win_get_option(win, 'statusline'):find('lualine'))
+      end
+      vim.cmd('only')
+    end)
+  end)
 end)

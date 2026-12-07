@@ -45,6 +45,8 @@ local function set_opt(name, val, getter_fn, setter_fn, cache_tbl)
   if cache_tbl[name].set ~= cur then
     if type(cur) ~= 'string' or not cur:find('lualine') then
       cache_tbl[name].prev = cur
+    elseif cache_tbl[name].prev == nil then
+      cache_tbl[name].prev = ''
     end
   end
   cache_tbl[name].set = val
@@ -145,7 +147,14 @@ function M.restore(name, opts)
       if type(restore_to) == 'string' and restore_to:find('lualine') then
         restore_to = ''
       end
-      vim.api.nvim_win_set_option(opts.window, name, restore_to)
+      if vim.api.nvim_win_is_valid(opts.window) then
+        vim.api.nvim_win_set_option(opts.window, name, restore_to)
+      end
+    elseif vim.api.nvim_win_is_valid(opts.window) then
+      local ok, cur = pcall(vim.api.nvim_win_get_option, opts.window, name)
+      if ok and type(cur) == 'string' and cur:find('lualine') then
+        vim.api.nvim_win_set_option(opts.window, name, '')
+      end
     end
   end
 end
@@ -173,6 +182,20 @@ function M.get_cache(name, opts)
       and options.window[opts.window][name].prev ~= nil
     then
       return options.window[opts.window][name].prev
+    end
+  end
+end
+
+-- removes cached entries for invalid buffers and windows while preserving active option backups
+function M.prune_cache()
+  for buf in pairs(options.buffer) do
+    if not vim.api.nvim_buf_is_valid(buf) then
+      options.buffer[buf] = nil
+    end
+  end
+  for win in pairs(options.window) do
+    if not vim.api.nvim_win_is_valid(win) then
+      options.window[win] = nil
     end
   end
 end
