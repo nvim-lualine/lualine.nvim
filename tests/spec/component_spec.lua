@@ -1007,3 +1007,37 @@ describe('lsp_status component', function()
     end
   end)
 end)
+
+describe('nvim_lsp diagnostic source', function()
+  local bufnr
+
+  before_each(function()
+    bufnr = vim.api.nvim_create_buf(false, true)
+  end)
+
+  after_each(function()
+    vim.api.nvim_buf_delete(bufnr, { force = true })
+  end)
+
+  it('counts both LSP namespace prefixes and ignores other producers', function()
+    local sources = require('lualine.components.diagnostics.sources').sources
+    local severity = vim.diagnostic.severity
+
+    local function add_diagnostic(namespace, level)
+      local ns = vim.api.nvim_create_namespace(namespace)
+      vim.diagnostic.set(ns, bufnr, {
+        { lnum = 0, col = 0, message = 'test diagnostic', severity = level },
+      })
+    end
+
+    add_diagnostic('vim.lsp.lua_ls.1', severity.ERROR)
+    add_diagnostic('nvim.lsp.lua_ls.2', severity.WARN)
+    add_diagnostic('nvim.lsp.lua_ls.2.nil', severity.INFO)
+    add_diagnostic('nvim.lsp_extra.lua_ls.3', severity.HINT)
+    add_diagnostic('nvim-lint', severity.HINT)
+
+    vim.api.nvim_buf_call(bufnr, function()
+      assert.are.same({ 1, 1, 1, 0 }, { sources.nvim_lsp() })
+    end)
+  end)
+end)
