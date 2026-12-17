@@ -57,6 +57,8 @@ function M:init(options)
     active = self:create_hl(self.options.tabs_color.active, 'active'),
     inactive = self:create_hl(self.options.tabs_color.inactive, 'inactive'),
   }
+  -- tabs draws its own mouse regions, so apply on_click from here
+  M.user_on_click = self.options.on_click
 end
 
 function M:update_status()
@@ -173,9 +175,21 @@ function M:draw()
   return self.status
 end
 
+---Handle a mouse click on a tab chip.
+---@param tabnr number|string
+---@param mouseclicks number
+---@param mousebutton string
+---@param modifiers string
+function M.handle_click(tabnr, mouseclicks, mousebutton, modifiers)
+  if M.user_on_click then
+    M.user_on_click(mouseclicks, mousebutton, modifiers)
+  end
+  vim.cmd(tonumber(tabnr) .. 'tabnext')
+end
+
 vim.cmd([[
   function! LualineSwitchTab(tabnr, mouseclicks, mousebutton, modifiers)
-    execute a:tabnr . "tabnext"
+    call v:lua.require'lualine.components.tabs'.handle_click(a:tabnr, a:mouseclicks, a:mousebutton, a:modifiers)
   endfunction
 
   function! LualineRenameTab(...)

@@ -67,6 +67,8 @@ function M:init(options)
       inactive = self:create_hl(self.options.buffers_color.inactive, 'inactive'),
     }
   end
+  -- buffers draws its own mouse regions, so apply on_click from here
+  M.user_on_click = self.options.on_click
 end
 
 function M:new_buffer(bufnr, buf_index)
@@ -234,9 +236,21 @@ function M.buffer_jump(buf_pos, bang)
   vim.api.nvim_set_current_buf(M.bufpos2nr[buf_pos])
 end
 
+---Handle a mouse click on a buffer chip.
+---@param bufnr number|string
+---@param mouseclicks number
+---@param mousebutton string
+---@param modifiers string
+function M.handle_click(bufnr, mouseclicks, mousebutton, modifiers)
+  if M.user_on_click then
+    M.user_on_click(mouseclicks, mousebutton, modifiers)
+  end
+  vim.api.nvim_set_current_buf(tonumber(bufnr))
+end
+
 vim.cmd([[
   function! LualineSwitchBuffer(bufnr, mouseclicks, mousebutton, modifiers)
-    execute ":buffer " . a:bufnr
+    call v:lua.require'lualine.components.buffers'.handle_click(a:bufnr, a:mouseclicks, a:mousebutton, a:modifiers)
   endfunction
 
   command! -nargs=1 -bang LualineBuffersJump call v:lua.require'lualine.components.buffers'.buffer_jump(<f-args>, "<bang>")
