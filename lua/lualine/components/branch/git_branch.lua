@@ -188,6 +188,19 @@ function M.find_git_dir(dir_path)
     end
   end
 
+  if not dir_path and vim.bo.filetype == 'minifiles' and package.loaded['mini.files'] then
+    local ok, state = pcall(require('mini.files').get_explorer_state)
+    if ok and state then
+      local current_win = vim.api.nvim_get_current_win()
+      for _, window in ipairs(state.windows) do
+        if window.win_id == current_win and window.path then
+          file_dir = window.path:gsub('/', sep)
+          break
+        end
+      end
+    end
+  end
+
   -- extract correct file dir from terminals
   if file_dir and file_dir:match('term://.*') then
     file_dir = vim.fn.expand(file_dir:gsub('term://(.+)//.+', '%1'))
@@ -247,7 +260,10 @@ function M.init()
   -- run watch head on load so branch is present when component is loaded
   M.find_git_dir()
   -- update branch state of BufEnter as different Buffer may be on different repos
-  modules.utils.define_autocmd('BufEnter', "lua require'lualine.components.branch.git_branch'.find_git_dir()")
+  local update = "lua require'lualine.components.branch.git_branch'.find_git_dir()"
+  modules.utils.define_autocmd('BufEnter', update)
+  -- The explorer registers its windows after the first BufEnter.
+  modules.utils.define_autocmd('User', 'MiniFilesExplorerOpen', update)
 end
 function M.get_branch(bufnr)
   if vim.g.actual_curbuf ~= nil and active_bufnr ~= vim.g.actual_curbuf then
